@@ -1,4 +1,6 @@
--- Plays one round: spoken introduction, warm-up five, the game, the stars.
+-- Plays one round: spoken introduction, the game, the stars. A lesson starts
+-- with the game the child picked: there is no warm-up round before it (Joel,
+-- 2 December 2026: children were confused by a practice they had not chosen).
 local ui = require("core.ui")
 local text = require("core.text")
 local audio = require("core.audio")
@@ -6,7 +8,7 @@ local sfx = require("core.sfx")
 local store = require("core.store")
 local packs = require("core.packs")
 local engines = require("engines")
-local Quiz = require("core.quiz")
+local Trail = require("core.trail")
 local g = love.graphics
 
 local Play = {}
@@ -14,7 +16,7 @@ Play.__index = Play
 
 local SHARE_AFTER = 600 -- seconds of play before the guide suggests passing the device on
 
--- opts: pack, game, round_id, pair, review (false to skip the warm-up)
+-- opts: pack, game, round_id, pair, review (false to skip "look and listen")
 function Play.new(opts)
   local self = setmetatable({}, Play)
   self.pack, self.game, self.round_id, self.pair = opts.pack, opts.game, opts.round_id, opts.pair
@@ -33,68 +35,7 @@ local function make_ctx(self, pack)
     ctx.player = self.player
   end
   ctx.player = self.player
-  -- What this device's children got wrong comes back first in the warm-ups,
-  -- until it is answered right at the first try. Anonymous: a list of
-  -- question keys, nothing about who.
-  local function key(item)
-    return tostring(item.round or self.round_id) .. "|" .. tostring(item.answer)
-  end
-  ctx.missed = function(item)
-    if type(item) ~= "table" or item.answer == nil then return end
-    local m = store.progress.missed
-    if type(m) ~= "table" then m = {} store.progress.missed = m end
-    local n = 0
-    for _ in pairs(m) do n = n + 1 end
-    if m[key(item)] or n < 300 then m[key(item)] = math.min(3, (m[key(item)] or 0) + 1) end
-  end
-  ctx.solved = function(item)
-    local m = store.progress.missed
-    if type(m) ~= "table" or type(item) ~= "table" then return end
-    local k = key(item)
-    if m[k] then m[k] = m[k] > 1 and m[k] - 1 or nil end
-  end
   return ctx
-end
-
--- Five quick review items from rounds this class has already played, in this
--- level or the level before.
-function Play:make_warmup()
-  if not self.want_review then return nil end
-  local candidates = { self.pack }
-  local below = packs.subjects[self.pack.subject] and packs.subjects[self.pack.subject][(self.pack.level or 1) - 1]
-  if below then candidates[2] = below end
-  for _, pack in ipairs(candidates) do
-    local pool = {}
-    for _, entry in ipairs(packs.review(pack)) do
-      if entry.round ~= self.round_id and store.stars(entry.round) > 0 and #(entry.choices or {}) >= 2 then
-        pool[#pool + 1] = entry
-      end
-    end
-    if #pool >= 5 then
-      Quiz.shuffle(pool)
-      -- what was answered wrong before comes first
-      local missed = type(store.progress.missed) == "table" and store.progress.missed or {}
-      local first, rest = {}, {}
-      for _, entry in ipairs(pool) do
-        local hit = missed[tostring(entry.round) .. "|" .. tostring(entry.answer)]
-        if hit and #first < 3 then first[#first + 1] = entry else rest[#rest + 1] = entry end
-      end
-      pool = first
-      for _, entry in ipairs(rest) do pool[#pool + 1] = entry end
-      local items, seen = {}, {}
-      for _, entry in ipairs(pool) do
-        if entry.answer ~= nil and not seen[entry.answer] and #items < 5 then
-          seen[entry.answer] = true
-          items[#items + 1] = entry
-        end
-      end
-      if #items >= 3 then
-        local mod = engines.get("listen_pick")
-        return mod.new({ items = items }, make_ctx(self, pack))
-      end
-    end
-  end
-  return nil
 end
 
 function Play:enter()
@@ -119,7 +60,14 @@ function Play:enter()
   self.round = round
   self.ctx = make_ctx(self, self.pack)
   self.engine = mod.new(round, self.ctx)
-  self.warmup = self:make_warmup()
+  -- the bird on the stones at the bottom, one hop per point (core/trail.lua)
+  -- "card": the game has a card in the middle of the bottom edge; a game
+  -- may say per round with .lower_card
+  if mod.trail and self.engine.progress then
+    local card = mod.trail == "card"
+    if self.engine.lower_card ~= nil then card = self.engine.lower_card end
+    self.trail = Trail.new(card)
+  end
   self.state = "intro"
   audio.say(packs.clips(self.pack, round.intro_audio), { after = 0.3 })
 end
@@ -189,17 +137,10 @@ end
 
 function Play:begin()
   if self.state ~= "intro" then return end
-  if self.warmup then
-    self.state = "warmup"
-    self.warmup_waiting = true
-    audio.say(packs.string("warmup").audio)
-  else
-    self:to_main()
-  end
+  self:to_main()
 end
 
 function Play:active()
-  if self.state == "warmup" then return self.warmup end
   if self.state == "main" then return self.engine end
 end
 
@@ -241,9 +182,6 @@ function Play:update(dt)
   -- callback: speech that is cut off must never leave the round standing.
   if self.state == "intro" and not audio.busy() then
     self:begin()
-  elseif self.warmup_waiting and not audio.busy() then
-    self.warmup_waiting = false
-    self.warmup:start()
   end
   if self.state == "learn" then
     -- goes on by itself a moment after the word was said; A goes on at once
@@ -251,16 +189,10 @@ function Play:update(dt)
     if self.learn_t > 1.2 then self:learn_next() end
   end
   local e = self:active()
-  if self.warmup_waiting then e = nil end
   if e then
     e:update(dt)
-    if e.finished then
-      if self.state == "warmup" then
-        self:to_main()
-      else
-        self:finish()
-      end
-    end
+    if self.trail then self.trail:update(dt, e:progress()) end
+    if e.finished then self:finish() end
   elseif self.state == "result" then
     local want = math.min(self.stars, math.floor(self.t / 0.45))
     if want > self.shown then
@@ -332,17 +264,6 @@ local function draw_hud(self, e)
     local done, total = e:progress()
     ui.progress(done, total, 120, 18, 400)
   end
-  if self.state == "warmup" then
-    -- a small sun: this is the warm-up, it does not count
-    ui.set(ui.c.gold)
-    g.circle("fill", 24, 18, 9)
-    g.setLineWidth(2)
-    for i = 0, 7 do
-      local a = i * math.pi / 4 + self.t
-      g.line(24 + math.cos(a) * 12, 18 + math.sin(a) * 12, 24 + math.cos(a) * 16, 18 + math.sin(a) * 16)
-    end
-    g.setLineWidth(1)
-  end
   if self.pair and not (e and e.uses) then
     for p = 1, 2 do
       local x = p == 1 and 566 or 606
@@ -412,7 +333,9 @@ function Play:draw()
     ui.arrow("right", 596, 430, 10, ui.c.ink)
   else
     local e = self:active()
+    if e and self.trail then self.trail:draw_back() end
     if e then e:draw() end
+    if e and self.trail then self.trail:draw_bird() end
     draw_hud(self, e)
     -- Always in the same corner: X says it again. (In a duel X is an answer button.)
     if e and not (e.uses and e.uses.x) then

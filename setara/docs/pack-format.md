@@ -9,7 +9,7 @@ the app's own strings. Learner packs are 5 to 22 MB; `core` is 1 MB.
 ```
 en-1.zip
   manifest.json
-  review.json              questions for the warm-up and "find my level"
+  review.json              questions for "find my level"
   levels/en-1-13-a.json    one file per round (see level-format.md)
   img/apple.png            pictures, 160 px (scenes 400×300)
   en/apple-a07ab697.ogg    English speech

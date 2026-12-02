@@ -13,6 +13,7 @@ local Quiz = require("core.quiz")
 
 local E = {}
 E.__index = E
+E.trail = true -- the bird hops along the bottom, one stone per point (core/trail.lua)
 
 local GAP = 8
 local FLY = 0.2
@@ -85,7 +86,8 @@ function E:next()
     local b = row(m, 292, 130, 110)
     for i = 1, m do self.tray[i] = b[i] end
   else
-    local top, bottom = row(per, 222, 130, 104), row(m - per, 348, 130, 104)
+    -- the lower row ends above the bird trail at the bottom (core/trail.lua)
+    local top, bottom = row(per, 210, 130, 100), row(m - per, 320, 130, 100)
     for i = 1, per do self.tray[i] = top[i] end
     for i = 1, m - per do self.tray[per + i] = bottom[i] end
   end

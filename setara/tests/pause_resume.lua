@@ -1,11 +1,13 @@
 -- Pausing while the guide is speaking must never leave a round standing
--- (found in review: the warm-up and the sorter's basket introduction did).
+-- (found in review: the old warm-up and the sorter's basket introduction did).
 local t = ...
 t.wait(2) t.skip_tutorial() t.wait(1)
 local packs = require("core.packs")
 local store = require("core.store")
 
--- stars on earlier rounds, so that a warm-up exists
+-- No warm-up: even with stars on earlier rounds (which used to bring a
+-- "first a little practice" round), the round goes from its introduction
+-- straight to the game the child picked.
 local pack = packs.list["en-1"]
 for _, game in ipairs(pack.games) do
   if game.id == "word_stall" then
@@ -14,13 +16,10 @@ for _, game in ipairs(pack.games) do
 end
 
 local play = t.start_round("en-1", "word_stall", 8, { review = true })
-assert(play.warmup, "the round has a warm-up")
+assert(play.warmup == nil, "no warm-up round")
 t.press("a")                      -- skip the game's introduction
-assert(play.state == "warmup")
-t.press("start") t.wait(1.5)      -- pause in the middle of "first a little practice"
-t.press("a") t.wait(8)            -- carry on
-assert(play.warmup.item, "the warm-up started after the pause")
-t.shot("pause_1_warmup")
+assert(play.state == "main" or play.state == "learn", "went straight to the game, not " .. tostring(play.state))
+t.shot("pause_1_no_warmup")
 t.app.pop()
 
 -- pause during the round introduction itself

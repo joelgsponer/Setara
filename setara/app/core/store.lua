@@ -62,6 +62,9 @@ function M.load()
   p.settings.brightness = tonumber(p.settings.brightness) or 1
   p.settings.locale = p.settings.locale == "en" and "en" or "fa"
   p.level = type(p.level) == "table" and p.level or {}
+  -- The missed-question list fed the warm-up, which is gone: keep nothing
+  -- that has no use.
+  p.missed = nil
 
   M.stats = read("stats.json") or {}
   local s = M.stats

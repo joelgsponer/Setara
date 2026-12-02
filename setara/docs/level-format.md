@@ -108,5 +108,5 @@ page also `"choices": [things], "answer": "<id>", "wrong_audio": [...], "wrong_i
 ## review.json
 
 Each learner pack also carries `review.json`: every listen-and-pick style
-question of the pack with its round id. The warm-up five and the "find my
-level" game draw from it.
+question of the pack with its round id. The "find my level" game draws from
+it.

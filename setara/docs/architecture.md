@@ -96,7 +96,7 @@ the app, unless the crash came in the first ten seconds (so it cannot loop).
 | `boot.lua` | Start: installs waiting packs, loads all packs, then goes home. Shows "No content packs found" if there is no `core` pack |
 | `home.lua` | The valley with four places: Bazaar (English), Library (Dari), Workshop (math), Garden (health and environment). Holding L and R for two seconds opens teacher mode |
 | `place.lua` | One place: level chips, "find my level", one or two players, and the game tiles. Every level is open |
-| `play.lua` | One round: introduction, warm-up, the engine, the stars |
+| `play.lua` | One round: introduction, the engine with the bird trail, the stars |
 | `placement.lua` | "Find my level": four questions per level, three right to go on; suggests a level |
 | `pause.lua` | Start button: volume, brightness, language, carry on, home; in teacher mode also the class size |
 | `tutorial.lua` | First run: a spoken tour of the buttons. Start skips it |
@@ -154,16 +154,14 @@ unless another file is named.
 3. **Introduction (state `intro`).** The guide bird speaks the round's
    `intro_audio`, the Dari instruction. A skips it. The scene waits by
    watching `audio.busy()`, not by a callback.
-4. **Warm-up five (state `warmup`, `Play:make_warmup`).** If the class has
-   already earned stars in other rounds, up to five review questions are
-   asked first. They come from `review.json` of this pack, or of the level
-   below. Only questions from rounds with at least one star are used, never
-   from the round about to be played, and no answer twice. At least five
-   candidates and three questions are needed; otherwise the warm-up is left
-   out. It runs in the `listen_pick` engine, shows a small sun, and does not
-   count.
+4. **No warm-up.** Until 2 December 2026 up to five review questions came
+   first. Joel removed them: children were confused by a practice round
+   they had not picked. A round now goes from its introduction (and, for a
+   round never finished, "look and listen") straight to the game.
 5. **The game (state `main`).** `engine:start()`, then `update`, `draw` and
-   `input` every frame. Button routing in `Play:input`: Start opens the pause
+   `input` every frame. If the engine module says `trail = true` (or
+   `"card"`), the scene draws the bird trail (`core/trail.lua`) from the
+   engine's `:progress()`: the stream behind the game, the bird on top. Button routing in `Play:input`: Start opens the pause
    menu, B leaves the round, X calls `engine:again(true)`, Y calls
    `engine:help()`, everything else goes to `engine:input`. Buttons listed in
    `engine.uses` go straight to the engine.

@@ -65,7 +65,7 @@ a Duel (section 9).
 | `garden-4-rights` | Which Right Is It? (3) |
 | `garden-4-world` | The Seven Continents (3, choices read aloud) |
 
-The warm-up and "find my level" also run in this engine.
+"Find my level" also runs in this engine.
 
 ## 2. Pairs (`pairs`)
 
@@ -370,13 +370,24 @@ Every round starts with a spoken Dari instruction from the guide bird. Every
 question, word and basket has audio. No game needs the child to read, except
 where reading is the exercise. The builder refuses a question without speech.
 
-### The warm-up five
+### The bird trail
 
-Before a round, up to five quick review questions from rounds the class has
-already played, in this level or the level below. A small sun in the corner
-marks it. It does not count for stars or for the counts. It is left out when
-there is not enough to review, and in Story Time. Details in
-[architecture.md](architecture.md#the-life-of-a-round).
+A stream with stepping stones runs along the bottom of the screen. The guide
+bird hops one stone forward for each point and stands on the far bank when
+the round is over. Children missed it in the games without it (Joel, 2
+December 2026), so the round scene now draws it for every game where it
+fits (`core/trail.lua`; the module says `trail = true`):
+
+| Game | Bird trail | Why |
+| --- | --- | --- |
+| Listen and Pick, Journey, Sorter, Builder, Pairs | yes | one point per question, tile row or pair |
+| Catch | no | the lanes and the basket fill the bottom; its own dots count the points |
+| Duel | no | two children race; each has a score, a single bird would side with one |
+| Say It | no | the guide bird is already the partner on screen; a second bird would confuse |
+| Story Time | no | pages, not points |
+| Market | no | the bottom row holds the button hints (up adds, down takes away) |
+
+There is no warm-up before a round any more (removed on 2 December 2026).
 
 ### Wrong answers come back
 

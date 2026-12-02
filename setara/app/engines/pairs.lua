@@ -12,6 +12,7 @@ local g = love.graphics
 
 local E = {}
 E.__index = E
+E.trail = true -- the bird hops along the bottom, one stone per point (core/trail.lua)
 
 local GAP = 10
 
@@ -49,8 +50,9 @@ function E:layout()
   local rows = math.max(1, math.ceil(n / cols))
   local width = self.ctx.pair and 500 or 600
   local cw = math.min(160, (width - (cols - 1) * GAP) / cols)
-  local ch = math.min(180, (424 - (rows - 1) * GAP) / rows)
-  local top = 46 + (428 - (rows * ch + (rows - 1) * GAP)) / 2
+  -- the cards end above the bird trail at the bottom (core/trail.lua)
+  local ch = math.min(180, (374 - (rows - 1) * GAP) / rows)
+  local top = 46 + (378 - (rows * ch + (rows - 1) * GAP)) / 2
   for i, c in ipairs(self.cards) do
     local row = math.floor((i - 1) / cols)
     local in_row = math.min(cols, n - row * cols)

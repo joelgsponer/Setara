@@ -37,7 +37,7 @@ units a level; other subjects 8 to 14). Its rounds follow one sequence:
 
 | Step | What happens | On the device |
 | --- | --- | --- |
-| 1. Remember | Five questions from earlier units | The warm-up before a round |
+| 1. Remember | Questions from earlier units | Mixed review rounds (the warm-up before each round was removed on 2 December 2026: children were confused by a practice they had not picked) |
 | 2. Present | The new items, each with picture, sound, Dari meaning | Word Stall, Echo, a teaching story |
 | 3. Understand | The items used in a small situation | A dialogue, a mini-story, a number line that shows why |
 | 4. Practise | Three or more different forms | Odd one out, yes or no, riddles, sorting, building, catching, pairs, the market |

@@ -15,6 +15,7 @@ local g = love.graphics
 
 local E = {}
 E.__index = E
+E.trail = "card" -- the bird hops along the bottom, one stone per point, over the lower basket (core/trail.lua)
 
 local ORDER = { { "left" }, { "left", "right" }, { "left", "up", "right" }, { "up", "left", "right", "down" } }
 local RIMS = { "fa", "en", "garden", "math" }
@@ -40,6 +41,8 @@ function E.new(round, ctx)
     self.by_dir[dir] = b
     if list[i].id ~= nil then self.by_id[list[i].id] = b end
   end
+  -- the bird trail leaves the middle free only when a basket sits there
+  self.lower_card = self.by_dir.down ~= nil
   -- A thing whose basket does not exist could never be solved: leave it out.
   local items = {}
   for _, it in ipairs(round.items or {}) do
